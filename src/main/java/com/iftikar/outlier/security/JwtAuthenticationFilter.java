@@ -66,6 +66,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         // 6. Extract information from JWT
         String userId = claims.getSubject();
+        if (claims.getExpiration() != null) {
+            request.setAttribute("outlier.accessExpiresAt", claims.getExpiration().getTime());
+        }
         String username = claims.get("username", String.class);
         String role = claims.get("isDeveloper", String.class);
 
