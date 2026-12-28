@@ -15,6 +15,24 @@ import java.util.Optional;
 
 public interface PostRepository extends JpaRepository<Post, String> {
 
+    long countByUser_Id(String id);
+
+    @Query("""
+            SELECT p.id AS postId, p.createdAt AS createdAt FROM Post p
+            WHERE p.user.id = :author
+            ORDER BY p.createdAt DESC, p.id DESC
+            """)
+    List<FeedCursorProjection> profileFirst(@Param("author") String author, Pageable page);
+
+    @Query("""
+            SELECT p.id AS postId, p.createdAt AS createdAt FROM Post p
+            WHERE p.user.id = :author AND (p.createdAt < :time OR
+                (p.createdAt = :time AND p.id < :id))
+            ORDER BY p.createdAt DESC, p.id DESC
+            """)
+    List<FeedCursorProjection> profileOlder(@Param("author") String author, @Param("time") Instant time,
+                                           @Param("id") String id, Pageable page);
+
     // Initial feed request: newest posts first.
     @Query("""
             SELECT p.id AS postId, p.createdAt AS createdAt

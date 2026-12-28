@@ -35,7 +35,18 @@ def receive(ws, kind):
     assert event["type"] == kind, event
     return event["data"]
 
+def profile(user, path):
+    request = Request("http://"+base+"/profiles/"+path, headers=headers(user))
+    with urlopen(request,timeout=5) as response:
+        return json.load(response)["data"]
+
 def run():
+    assert profile(a,"me")["own"]
+    other = profile(a,b)
+    assert other["id"] == b and not other["own"]
+    assert other["projects"]["posts"] == []
+    assert "email" not in other and "passwordHash" not in other
+
     for auth in [{},headers(a,"refresh"),headers(a,ttl=-2)]:
         try:
             with socket(auth):

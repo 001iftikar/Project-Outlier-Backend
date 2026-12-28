@@ -33,6 +33,12 @@ public class PostFeedServiceImpl implements PostFeedService {
             String cursor,
             int size
     ) {
+        return profile(userId, null, cursor, size);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PostFeedResponse profile(String userId, String authorId, String cursor, int size) {
         validatePageSize(size);
 
         FeedCursor decodedCursor = decodeCursor(cursor);
@@ -40,7 +46,12 @@ public class PostFeedServiceImpl implements PostFeedService {
 
         List<PostRepository.FeedCursorProjection> fetchedRows;
 
-        if (decodedCursor == null) {
+        if (authorId != null) {
+            var page = PageRequest.of(0, fetchSize);
+            fetchedRows = decodedCursor == null
+                    ? postRepository.profileFirst(authorId, page)
+                    : postRepository.profileOlder(authorId, decodedCursor.createdAt(), decodedCursor.postId(), page);
+        } else if (decodedCursor == null) {
             fetchedRows = postRepository.findFirstFeedWindow(
                     PageRequest.of(0, fetchSize)
             );
