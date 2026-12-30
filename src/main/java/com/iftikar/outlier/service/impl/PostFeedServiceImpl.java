@@ -27,6 +27,12 @@ public class PostFeedServiceImpl implements PostFeedService {
     private final PostResponseAssembler postResponseAssembler;
 
     @Override
+    public void validatePage(String cursor, int size) {
+        validatePageSize(size);
+        decodeCursor(cursor);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public PostFeedResponse getFeed(
             String userId,

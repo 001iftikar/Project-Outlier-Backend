@@ -95,7 +95,7 @@ public class ChatService {
         return new Receipt(me, peerId, result.getFirst());
     }
 
-    private static void validate(int size, Long cursor) {
+    static void validate(int size, Long cursor) {
         if (size < 1 || size > 100 || (cursor != null && cursor <= 0))
             throw invalid("Size must be 1 to 100 and cursors must be positive");
     }
@@ -122,11 +122,15 @@ public class ChatService {
                 : new Page<>(rows,null);
     }
 
-    @Transactional(readOnly = true)
-    public History history(String me, String other, Long before, Long after, int size) {
+    Person validateHistory(String me, String other, Long before, Long after, int size) {
         if (before != null && after != null) throw invalid("Choose one cursor direction");
         validate(size, before == null ? after : before);
-        Person user = peer(me, other);
+        return peer(me, other);
+    }
+
+    @Transactional(readOnly = true)
+    public History history(String me, String other, Long before, Long after, int size) {
+        Person user = validateHistory(me, other, before, after, size);
         Pair p = Pair.of(me, other);
         var reads = db.query("SELECT low_read,high_read FROM dm_threads WHERE low_id=? AND high_id=?",
                 (rs,i) -> new long[]{rs.getLong(1),rs.getLong(2)}, p.low,p.high)

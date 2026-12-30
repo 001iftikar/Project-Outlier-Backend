@@ -36,6 +36,14 @@ public class PostSearchServiceImpl implements PostSearchService {
     private final PostResponseAssembler postResponseAssembler;
 
     @Override
+    public void validatePage(String query, String cursor, String fallbackCursor, int size) {
+        validatePageSize(size);
+        parseQuery(query);
+        decodeCursor(cursor);
+        decodeCursor(fallbackCursor);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public PostSearchResponse searchPosts(
             String currentUserId,

@@ -1,5 +1,7 @@
 package com.iftikar.outlier.controller;
 
+import com.iftikar.outlier.cache.ConditionalGet;
+import com.iftikar.outlier.cache.ConditionalGet.Resource;
 import com.iftikar.outlier.dto.CreatePostRequest;
 import com.iftikar.outlier.dto.CreatePostResponse;
 import com.iftikar.outlier.dto.PostFeedResponse;
@@ -28,6 +30,7 @@ import java.util.List;
 @RequestMapping("/api/v1/posts")
 @RequiredArgsConstructor
 public class PostController {
+    private final ConditionalGet conditional;
 
     private final PostService postService;
     private final PostFeedService postFeedService;
@@ -77,20 +80,11 @@ public class PostController {
 
     ) {
 
-        PostFeedResponse result = postFeedService.getFeed(
-                userId,
-                cursor,
-                size
-        );
-
-        ApiResponse<PostFeedResponse> response =
-                new ApiResponse<>(
-                        "SUCCESS",
-                        "Posts retrieved successfully.",
-                        result
-                );
-
-        return ResponseEntity.ok(response);
+        return conditional.read(Resource.FEED, userId, null,
+                () -> postFeedService.validatePage(cursor, size),
+                () -> new ApiResponse<>("SUCCESS", "Posts retrieved successfully.",
+                        postFeedService.getFeed(userId, cursor, size)),
+                cursor, size);
     }
 
     @GetMapping("/search")
@@ -109,21 +103,11 @@ public class PostController {
 
     ) {
 
-        PostSearchResponse result = postSearchService.searchPosts(
-                userId,
-                query,
-                cursor,
-                matchedTechStackInsteadCursor,
-                size
-        );
-
-        ApiResponse<PostSearchResponse> response = new ApiResponse<>(
-                "SUCCESS",
-                "Search results retrieved successfully.",
-                result
-        );
-
-        return ResponseEntity.ok(response);
+        return conditional.read(Resource.SEARCH, userId, null,
+                () -> postSearchService.validatePage(query, cursor, matchedTechStackInsteadCursor, size),
+                () -> new ApiResponse<>("SUCCESS", "Search results retrieved successfully.",
+                        postSearchService.searchPosts(userId, query, cursor, matchedTechStackInsteadCursor, size)),
+                query, cursor, matchedTechStackInsteadCursor, size);
     }
 
     @PostMapping("/{postId}/like")

@@ -6,6 +6,8 @@ import com.iftikar.outlier.dto.CommentPageResponse;
 
 public interface CommentService {
 
+    void validatePage(String postId, String cursor, int size);
+
     CommentMutationResponse createComment(
             String userId,
             String postId,

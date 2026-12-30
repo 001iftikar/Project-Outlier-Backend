@@ -113,13 +113,20 @@ def run():
             assert e.rcvd.code==4001
     print("PASS: authentication, delivery, retries, isolation, receipts, offline history, paging, expiry")
 
-with psycopg.connect(db_url,user=os.environ["DATABASE_USERNAME"],
-                     password=os.environ["DATABASE_PASSWORD"],autocommit=True) as db:
-    try:
-        for user in [a,b,c]:
-            db.execute("""INSERT INTO users (id,username,email,password_hash,name,role,created_at,updated_at)
-                VALUES (%s,%s,%s,'unused','Test','DEVELOPER',now(),now())""",
-                (user,user,user+"@example.invalid"))
-        run()
-    finally:
-        db.execute("DELETE FROM users WHERE id IN (%s,%s,%s)",(a,b,c))
+def connection():
+    return psycopg.connect(db_url, user=os.environ["DATABASE_USERNAME"],
+                           password=os.environ["DATABASE_PASSWORD"], autocommit=True)
+
+def fixtures(test):
+    with connection() as db:
+        try:
+            for user in [a,b,c]:
+                db.execute("""INSERT INTO users (id,username,email,password_hash,name,role,created_at,updated_at)
+                    VALUES (%s,%s,%s,'unused','Test','DEVELOPER',now(),now())""",
+                    (user,user,user+"@example.invalid"))
+            test(db)
+        finally:
+            db.execute("DELETE FROM users WHERE id IN (%s,%s,%s)",(a,b,c))
+
+if __name__ == "__main__":
+    fixtures(lambda db: run())

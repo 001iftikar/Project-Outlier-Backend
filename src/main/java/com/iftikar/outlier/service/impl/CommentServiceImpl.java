@@ -85,6 +85,13 @@ public class CommentServiceImpl implements CommentService {
     // ---------------------------------------------------------
 
     @Override
+    public void validatePage(String postId, String cursor, int size) {
+        validatePageSize(size);
+        requirePost(postId);
+        decodeCursor(cursor);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public CommentPageResponse getComments(
             String postId,
@@ -93,21 +100,8 @@ public class CommentServiceImpl implements CommentService {
     ) {
 
         // 1. Validate page size.
-        if (size < 1 || size > MAX_PAGE_SIZE) {
-            throw new ApiException(
-                    "INVALID_PAGE_SIZE",
-                    "Page size must be between 1 and 50.",
-                    HttpStatus.BAD_REQUEST
-            );
-        }
-
-        // 2. Verify that the post exists.
-        Post post = postRepository.findById(postId)
-                .orElseThrow(() -> new ApiException(
-                        "POST_NOT_FOUND",
-                        "The requested post was not found.",
-                        HttpStatus.NOT_FOUND
-                ));
+        validatePageSize(size);
+        Post post = requirePost(postId);
 
         // 3. Decode the cursor.
         CommentCursor decodedCursor = decodeCursor(cursor);
@@ -336,6 +330,25 @@ public class CommentServiceImpl implements CommentService {
         );
     }
 
+
+    private void validatePageSize(int size) {
+        if (size < 1 || size > MAX_PAGE_SIZE) {
+            throw new ApiException(
+                    "INVALID_PAGE_SIZE",
+                    "Page size must be between 1 and 50.",
+                    HttpStatus.BAD_REQUEST
+            );
+        }
+    }
+
+    private Post requirePost(String postId) {
+        return postRepository.findById(postId)
+                .orElseThrow(() -> new ApiException(
+                        "POST_NOT_FOUND",
+                        "The requested post was not found.",
+                        HttpStatus.NOT_FOUND
+                ));
+    }
 
     private String encodeCursor(
             Instant createdAt,

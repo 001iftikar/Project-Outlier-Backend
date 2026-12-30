@@ -1,5 +1,7 @@
 package com.iftikar.outlier.controller;
 
+import com.iftikar.outlier.cache.ConditionalGet;
+import com.iftikar.outlier.cache.ConditionalGet.Resource;
 import com.iftikar.outlier.dto.CommentDeleteResponse;
 import com.iftikar.outlier.dto.CommentMutationResponse;
 import com.iftikar.outlier.dto.CommentPageResponse;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/posts/{postId}/comments")
 @RequiredArgsConstructor
 public class CommentController {
+    private final ConditionalGet conditional;
 
     private final CommentService commentService;
 
@@ -63,6 +66,7 @@ public class CommentController {
 
     @GetMapping
     public ResponseEntity<ApiResponse<CommentPageResponse>> getComments(
+            @AuthenticationPrincipal String viewer,
 
             @PathVariable String postId,
 
@@ -72,21 +76,11 @@ public class CommentController {
 
     ) {
 
-        CommentPageResponse result =
-                commentService.getComments(
-                        postId,
-                        cursor,
-                        size
-                );
-
-        ApiResponse<CommentPageResponse> response =
-                new ApiResponse<>(
-                        "SUCCESS",
-                        "Comments retrieved successfully.",
-                        result
-                );
-
-        return ResponseEntity.ok(response);
+        return conditional.read(Resource.COMMENTS, viewer, postId,
+                () -> commentService.validatePage(postId, cursor, size),
+                () -> new ApiResponse<>("SUCCESS", "Comments retrieved successfully.",
+                        commentService.getComments(postId, cursor, size)),
+                cursor, size);
     }
 
 

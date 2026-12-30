@@ -87,6 +87,7 @@ public interface PostRepository extends JpaRepository<Post, String> {
             FROM Post p
             JOIN p.tags tag
             WHERE p.id IN :postIds
+            ORDER BY p.id, tag
             """)
     List<FeedTagProjection> findFeedTagsByPostIds(
             @Param("postIds") List<String> postIds
